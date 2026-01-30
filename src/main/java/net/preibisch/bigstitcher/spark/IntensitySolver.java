@@ -114,6 +114,9 @@ public class IntensitySolver extends AbstractSelectableViews {
 		System.out.println( "Running solve... " );
 
 		final Map< ViewId, Coefficients > coefficients = IntensityCorrection.solve( coefficientsSize, pairwiseMatches, maxIterations );
+		final int missingCount = addIdentityForMissingViews( coefficients, views, coefficientsSize );
+		if ( missingCount > 0 )
+			System.out.println( "Added identity coefficients for " + missingCount + " view(s) without matches." );
 
 		IntensityCorrection.writeCoefficients( n5Writer, outputGroup, outputDataset, coefficients );
 
@@ -126,5 +129,33 @@ public class IntensitySolver extends AbstractSelectableViews {
 	{
 		System.out.println(Arrays.toString(args));
 		System.exit(new CommandLine(new IntensitySolver()).execute(args));
+	}
+
+	private static int addIdentityForMissingViews(
+			final Map< ViewId, Coefficients > coefficients,
+			final List< ViewId > views,
+			final int[] coefficientsSize )
+	{
+		int missing = 0;
+		for ( final ViewId view : views )
+		{
+			if ( !coefficients.containsKey( view ) )
+			{
+				coefficients.put( view, identityCoefficients( coefficientsSize ) );
+				++missing;
+			}
+		}
+		return missing;
+	}
+
+	private static Coefficients identityCoefficients( final int[] coefficientsSize )
+	{
+		int numCoefficients = 1;
+		for ( final int size : coefficientsSize )
+			numCoefficients = Math.multiplyExact( numCoefficients, size );
+
+		final double[][] flattened = new double[ 2 ][ numCoefficients ];
+		Arrays.fill( flattened[ 0 ], 1.0 );
+		return new Coefficients( flattened, coefficientsSize );
 	}
 }

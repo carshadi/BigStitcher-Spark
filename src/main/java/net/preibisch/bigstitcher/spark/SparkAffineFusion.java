@@ -551,6 +551,13 @@ public class SparkAffineFusion extends AbstractInfrastructure implements Callabl
 							try ( N5Reader intensityN5Reader = URITools.instantiateN5Reader( intensityN5StorageType, intensityN5PathURI ) )
 							{
 								overlappingViews.forEach( v -> {
+									final String coeffPath = coefficientsDatasetPath( intensityN5Group, intensityN5Dataset, v );
+									if ( !intensityN5Reader.datasetExists( coeffPath ) )
+									{
+										System.out.println( "Missing intensity coefficients at " + coeffPath + " for view " + v + "; using identity." );
+										coefficients.put( v, null );
+										return;
+									}
 									coefficients.put( v, IntensityCorrection.readCoefficients( intensityN5Reader, intensityN5Group, intensityN5Dataset, v ) );
 								} );
 							}
@@ -809,5 +816,13 @@ public class SparkAffineFusion extends AbstractInfrastructure implements Callabl
 		System.out.println(Arrays.toString(args));
 
 		System.exit(new CommandLine(new SparkAffineFusion()).execute(args));
+	}
+
+	private static String coefficientsDatasetPath(
+			final String group,
+			final String dataset,
+			final ViewId view )
+	{
+		return String.format( "%s/setup%d/timepoint%d/%s", group, view.getViewSetupId(), view.getTimePointId(), dataset );
 	}
 }
